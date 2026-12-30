@@ -1,0 +1,32 @@
+name: Compilar VOICE MASTER PRO
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configurar
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DVMP_INSTALL_VST3=OFF -DVMP_BUILD_TESTS=ON
+
+      - name: Compilar plugin
+        run: cmake --build build --config Release --parallel --target VoiceMasterPro_VST3 VoiceMasterPro_Standalone
+
+      - name: Guardar VST3 y Standalone
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoiceMasterPro-Windows
+          path: |
+            build/VoiceMasterPro_artefacts/Release/VST3
+            build/VoiceMasterPro_artefacts/Release/Standalone
+          if-no-files-found: error
+
+      - name: Compilar y ejecutar pruebas
+        run: |
+          cmake --build build --config Release --parallel --target VmpTests
+          .\build\VmpTests_artefacts\Release\VmpTests.exe
